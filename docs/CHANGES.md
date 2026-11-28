@@ -37,7 +37,7 @@
 | SAED Admin | Dashboard, Users, Courses, Enrollments, Profile, Notifications |
 | Dunis Admin | SAED Admin items + Payments & Fees |
 
-Dunis Admin has final authority on fees and disputed payments; SAED Admin keeps its existing roles (read-only on fees).
+Dunis Admin has final authority on fees and disputed payments; SAED Admin has the same Users-page actions (view, edit, approve, re-review, remove, restore, deactivate); fees stay read-only.
 
 
 ## v2.1.0 — tooling, production hardening and API docs
@@ -60,6 +60,9 @@ Dunis Admin has final authority on fees and disputed payments; SAED Admin keeps 
 * **Forms/controls**: one consistent, responsive style system; fixed the dark-sidebar Logout contrast and the 5-column users table.
 * Frontend now requires Node ≥ 22.13 (pdfjs-dist 6.5.438 – the first release without the 2026 arbitrary-JS-execution advisory).
 
+
+## v2.5.3 — SAED admins get the full Users action set  *(frontend)*
+* Users page: View, Edit, Approve/Disapprove/Decline, Re-review, Remove/Restore and Deactivate/Activate are shown to both SAED and Dunis admins. Requires backend 2.5.2.
 
 ## v2.5.2 — Layout, steady install button, static-file and letter fixes  *(frontend)*
 * **Sidebar:** the menu list scrolls inside the sidebar and **Logout stays pinned** at the bottom. With the longer admin menu the old fixed-height sidebar overflowed on laptop-height screens, pushing Logout off the dark panel onto the white page.

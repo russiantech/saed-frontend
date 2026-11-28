@@ -5,7 +5,7 @@
  *   - Page navigations are network-first; when offline the visitor gets /offline.html.
  *   - A new version waits until the user taps "Refresh" (the app posts SKIP_WAITING) so nobody loses work mid-form.
  */
-const VERSION = "saed-pwa-v2.5.2";      // bumping this purges every older cache on activation
+const VERSION = "saed-pwa-v2.5.3";      // bumping this purges every older cache on activation
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const PRECACHE = ["/offline.html", "/pwa-192.png", "/pwa-512.png", "/manifest.webmanifest"];

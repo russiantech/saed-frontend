@@ -255,7 +255,7 @@ export default function ManageUsers() {
                   <Edit size={16} /> <span>Edit</span>
                 </button>
                 {/* Authorization decisions: available to any admin now that
-                    dunis_admin is a superset of saed_admin. Approve must
+                    both admin roles have the same actions. Approve must
                     still exclude "removed" -- a removed account has to go
                     through Restore first so it gets a fresh review, rather
                     than being re-approved directly while still deactivated.
@@ -289,7 +289,7 @@ export default function ManageUsers() {
                     <RefreshCw size={16} /> <span>Re-review</span>
                   </button>
                 )}
-                {authStatus !== "removed" && currentUser?.role !== "saed_admin" && (
+                {authStatus !== "removed" && (
                   <button className="icon-action" disabled={isSelf}
                     onClick={() => updateUser(user, { authorizationStatus: "removed" })}
                     type="button">
@@ -301,7 +301,7 @@ export default function ManageUsers() {
                     approved, pending, or declined, and we deliberately don't
                     remember which, so a restored trainer always gets a
                     fresh review rather than silently regaining approval. */}
-                {authStatus === "removed" && currentUser?.role !== "saed_admin" && (
+                {authStatus === "removed" && (
                   <button className="icon-action" disabled={isSelf}
                     onClick={() => updateUser(user, { restore: true })}
                     type="button">
@@ -317,7 +317,7 @@ export default function ManageUsers() {
                     through Restore, which also forces a fresh review;
                     otherwise you could end up with isActive=true while
                     authorizationStatus is still "removed". */}
-                {authStatus !== "removed" && currentUser?.role !== "saed_admin" && (
+                {authStatus !== "removed" && (
                   <button className="icon-action" disabled={isSelf}
                     onClick={() => updateUser(user, { isActive: !user.isActive })}
                     title={isSelf ? "You cannot deactivate your own account" : "Suspends login only; does not change authorization status"} type="button">
