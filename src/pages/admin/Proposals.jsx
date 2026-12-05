@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import { api } from "lib/api.js";
 import useStreams from "hooks/useStreams.js";
 import "styles/trainer.css";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 const STATUS = { pending: ["Pending review", "cp-badge--warn"], approved: ["Open", "cp-badge--ok"], declined: ["Declined", ""] };
 
@@ -17,6 +19,7 @@ export default function Proposals() {
   const [decline, setDecline] = useState(null);   // { course, note }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const pg = usePaged(rows, 10);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
@@ -67,11 +70,12 @@ export default function Proposals() {
       {rows === null ? <p className="form-hint">Loading…</p> : rows.length === 0 ? (
         <div className="empty-state"><h3>No proposals here</h3><p>{approval === "pending" ? "Nothing is waiting for review." : "No In-Camp courses match these filters."}</p></div>
       ) : (
+        <>
         <div className="tr-table-wrap">
           <table className="tr-table">
             <thead><tr><th>Course</th><th>Trainer</th><th>Stream</th><th>Skill</th><th>Lessons</th><th>Status</th><th aria-label="Actions" /></tr></thead>
             <tbody>
-              {rows.map((c) => {
+              {pg.items.map((c) => {
                 const [label, cls] = STATUS[c.approvalStatus] || [c.approvalStatus, ""];
                 return (
                   <tr key={c.id}>
@@ -94,6 +98,8 @@ export default function Proposals() {
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pg.pagination} onPage={pg.setPage} />
+        </>
       )}
 
       {decline && (

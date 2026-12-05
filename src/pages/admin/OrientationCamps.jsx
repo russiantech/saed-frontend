@@ -5,6 +5,8 @@ import { api } from "lib/api.js";
 import { STATES } from "data/nigerianStates.js";
 import useStreams from "hooks/useStreams.js";
 import "styles/trainer.css";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 const EMPTY = { streamId: "", name: "", state: "", location: "", startDate: "", endDate: "", deactivationGraceDays: 7, isActive: true };
 
@@ -17,6 +19,7 @@ export default function OrientationCamps() {
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const pg = usePaged(camps, 10);
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
@@ -92,11 +95,12 @@ export default function OrientationCamps() {
       {camps === null ? <p className="form-hint">Loading…</p> : camps.length === 0 ? (
         <div className="empty-state"><h3>No camps yet</h3><p>Add the first SAED camp so trainers can attach In-Camp courses to it.</p></div>
       ) : (
+        <>
         <div className="tr-table-wrap">
           <table className="tr-table">
             <thead><tr><th>Camp</th><th>Stream</th><th>State</th><th>Dates</th><th>Grace</th><th>Courses</th><th>Corps members</th><th>Status</th><th aria-label="Actions" /></tr></thead>
             <tbody>
-              {camps.map((c) => (
+              {pg.items.map((c) => (
                 <tr key={c.id}>
                   <td><strong>{c.name}</strong>{c.location && <><br /><small className="form-hint">{c.location}</small></>}</td>
                   <td>{c.streamName || "—"}</td>
@@ -118,6 +122,8 @@ export default function OrientationCamps() {
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pg.pagination} onPage={pg.setPage} />
+        </>
       )}
 
       {form && (

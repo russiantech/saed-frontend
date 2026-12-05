@@ -39,8 +39,10 @@ export default function CourseEditor() {
   async function saveDetails(e) {
     e.preventDefault(); setSaving(true); setFields({}); setNotice(null);
     try {
-      const { startDate, endDate, title, description, category, maxStudents, trainingLocation, trainingState, trainingLga } = details;
-      await api(`/manage/courses/${courseId}/`, { method: "PATCH", body: { startDate, endDate, title, description, category, maxStudents, trainingLocation, trainingState, trainingLga } });
+      const { startDate, endDate, title, description, category, maxStudents, trainingLocation, trainingState, trainingLga, price } = details;
+      const body = { startDate, endDate, title, description, category, maxStudents, trainingLocation, trainingState, trainingLga };
+      if (course.courseType === "post_camp") body.price = price === "" || price == null ? 0 : price;
+      await api(`/manage/courses/${courseId}/`, { method: "PATCH", body });
       setNotice({ type: "success", text: "Course saved." }); load();
     } catch (err) { setNotice({ type: "error", text: err.message }); setFields(err.data?.fields || {}); } finally { setSaving(false); }
   }
@@ -127,6 +129,13 @@ export default function CourseEditor() {
           <label className="wide">Title<input value={d.title || ""} onChange={setD("title")} />{err("title")}</label>
           <label>Skill area<select value={d.category || ""} onChange={setD("category")}><option value="">Select…</option>{CATEGORY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
           <label>Max students<input type="number" min="1" value={d.maxStudents || ""} onChange={setD("maxStudents")} />{err("maxStudents")}</label>
+          {course.courseType === "post_camp" && (
+            <label>Course fee (₦)
+              <input type="number" min="0" step="1" inputMode="numeric" value={d.price ?? ""} onChange={setD("price")} placeholder="0 = free" />
+              {err("price")}
+              <small style={{ color: "var(--muted)" }}>Paid once by each corps member to enrol. 0 = free. Changing it only affects new enrolments.</small>
+            </label>
+          )}
           <label>Start date<input type="date" value={d.startDate || ""} onChange={setD("startDate")} />{err("startDate")}</label>
           <label>End date<input type="date" value={d.endDate || ""} onChange={setD("endDate")} />{err("endDate")}</label>
           <label>Training location<input value={d.trainingLocation || ""} onChange={setD("trainingLocation")} /></label>
@@ -142,14 +151,16 @@ export default function CourseEditor() {
           <h3 style={{ margin: 0 }}>Lessons ({lessons.length})</h3>
           <button className="primary-button" onClick={() => setEditing({})}>Add lesson</button>
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Lessons are free by default. Lock a lesson and set a price to make it premium. Ordinary documents are always free to upload.</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>{course.courseType === "in_camp"
+          ? "Lessons are free by default. Lock a lesson and set a price to make it premium. Ordinary documents are always free to upload."
+          : "This course is priced as a whole (see Course fee above), so every lesson is open to enrolled corps members."}</p>
         {lessons.length === 0 && <div className="empty-state">No lessons yet. Add your first lesson.</div>}
         {lessons.map((l, i) => (
           <div key={l.id} className="tr-row">
             <div className="tr-row-main">
               <strong>{i + 1}. {l.title}</strong>
               <small>
-                {l.requiresPayment ? <span className="tr-badge tr-badge--lock"><Lock size={10} /> Locked · {naira(l.price)}</span> : <span className="tr-badge tr-badge--ok">Free</span>}
+                {l.requiresPayment ? <span className="tr-badge tr-badge--lock"><Lock size={10} /> Locked · {naira(l.price)}</span> : course.courseType === "in_camp" ? <span className="tr-badge tr-badge--ok">Free</span> : null}
                 {" "}{l.hasVideo ? "Video · " : ""}{l.hasDocument ? "Document · " : ""}{l.hasText ? "Text · " : ""}{!l.isPublished ? "Hidden" : ""}
                 {l.scheduledDate ? ` · ${l.scheduledDate}${l.scheduledTime ? ` ${l.scheduledTime.slice(0, 5)}` : ""}` : ""}
               </small>
@@ -157,7 +168,7 @@ export default function CourseEditor() {
             <div className="tr-actions">
               <button className="ghost-button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
               <button className="ghost-button" aria-label="Move down" disabled={i === lessons.length - 1} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
-              <button className="ghost-button" onClick={() => quickLock(l)}>{l.isLocked ? <><Unlock size={14} /> Unlock</> : <><Lock size={14} /> Lock</>}</button>
+              {course.courseType === "in_camp" && <button className="ghost-button" onClick={() => quickLock(l)}>{l.isLocked ? <><Unlock size={14} /> Unlock</> : <><Lock size={14} /> Lock</>}</button>}
               {l.requiresPayment && <button className="ghost-button" onClick={() => setAccessFor(l)}>Access</button>}
               <button className="ghost-button" onClick={() => setEditing(l)}><Pencil size={14} /> Edit</button>
               <button className="ghost-button" aria-label="Delete lesson" onClick={() => removeLesson(l)}><Trash2 size={14} /></button>
@@ -166,13 +177,13 @@ export default function CourseEditor() {
         ))}
       </section>
 
-      {editing && <LessonDialog courseId={courseId} lesson={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} onNotice={setNotice} />}
+      {editing && <LessonDialog courseId={courseId} priced={course.courseType === "in_camp"} lesson={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} onNotice={setNotice} />}
       {accessFor && <AccessDialog lesson={accessFor} onClose={() => { setAccessFor(null); load(); }} />}
     </div>
   );
 }
 
-function LessonDialog({ courseId, lesson, onClose, onSaved, onNotice }) {
+function LessonDialog({ courseId, lesson, onClose, onSaved, onNotice, priced = true }) {
   const isNew = !lesson.id;
   const [form, setForm] = useState(() => isNew ? EMPTY_LESSON : {
     title: lesson.title, description: lesson.description || "", contentType: lesson.contentType, textContent: lesson.hasText ? "" : "",
@@ -273,6 +284,7 @@ function LessonDialog({ courseId, lesson, onClose, onSaved, onNotice }) {
           <label>Scheduled time<input type="time" value={form.scheduledTime} onChange={set("scheduledTime")} />{err("scheduledTime")}</label>
           <label className="wide">Text notes<textarea rows={4} value={form.textContent} onChange={set("textContent")} placeholder={cur.hasText ? "Text exists. Type here to replace it." : ""} /></label>
 
+          {priced && (
           <fieldset className="wide" style={{ border: "1px solid var(--border)", borderRadius: 12, padding: 12 }}>
             <legend>Access</legend>
             <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -282,6 +294,7 @@ function LessonDialog({ courseId, lesson, onClose, onSaved, onNotice }) {
               <label style={{ marginTop: 8 }}>Price (₦)<input type="number" min="1" step="1" value={form.price} onChange={set("price")} />{err("price")}</label>
             ) : <small style={{ color: "var(--muted)" }}>Unlocked: this lesson is free for every enrolled corps member.</small>}
           </fieldset>
+          )}
 
           <fieldset className="wide" style={{ border: "1px solid var(--border)", borderRadius: 12, padding: 12, display: "grid", gap: 10 }}>
             <legend>Files</legend>

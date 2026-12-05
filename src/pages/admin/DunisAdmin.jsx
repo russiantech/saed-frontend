@@ -4,6 +4,7 @@ import { api, qs } from "lib/api.js";
 import { naira } from "lib/payments.js";
 import Pagination from "components/ui/Pagination.jsx";
 import "styles/admin.css";
+import usePaged from "hooks/usePaged.js";
 
 const badge = (s) => (s === "success" || s === "active" ? "ad-badge--ok" : s === "mismatch" || s === "pending" || s === "requested" ? "ad-badge--warn" : s === "failed" || s === "refunded" || s === "revoked" ? "ad-badge--bad" : "");
 
@@ -79,11 +80,12 @@ function Payments() {
         <div className="ad-stat"><strong>{naira(sm.videoUploads.total)}</strong><span>Video upload fees ({sm.videoUploads.count})</span></div>
         <div className="ad-stat"><strong>{naira(sm.lessonAccess.total)}</strong><span>Premium lesson sales ({sm.lessonAccess.count})</span></div>
         <div className="ad-stat"><strong>{naira(sm.lessonAccess.platformShare)}</strong><span>Platform share of lessons</span></div>
+        {sm.courseFees && <div className="ad-stat"><strong>{naira(sm.courseFees.total)}</strong><span>Course fees ({sm.courseFees.count})</span></div>}
         <div className="ad-stat"><strong>{naira(sm.trainerActivation.total)}</strong><span>Trainer activations ({sm.trainerActivation.count})</span></div>
         <div className="ad-stat"><strong>{sm.statusCounts.mismatch}</strong><span>Awaiting review</span></div>
       </div>}
       <div className="ad-form">
-        <label>Type<select value={f.type} onChange={set("type")}><option value="">All</option><option value="video_upload">Video upload</option><option value="lesson_access">Lesson access</option><option value="trainer_activation">Trainer activation</option></select></label>
+        <label>Type<select value={f.type} onChange={set("type")}><option value="">All</option><option value="video_upload">Video upload</option><option value="lesson_access">Lesson access</option><option value="course_fee">Course fee</option><option value="trainer_activation">Trainer activation</option></select></label>
         <label>Status<select value={f.status} onChange={set("status")}><option value="">All</option>{["pending", "success", "failed", "abandoned", "mismatch", "refunded"].map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
         <label>Search<input value={f.q} onChange={set("q")} placeholder="Reference, email, lesson" /></label>
         <label>From<input type="date" value={f.from} onChange={set("from")} /></label>
@@ -127,6 +129,7 @@ function Payments() {
 function Trainers() {
   const [pending, setPending] = useState(null);
   const [all, setAll] = useState(null);
+  const allPg = usePaged(all, 15);
   const [msg, setMsg] = useState(null);
   const load = useCallback(() => {
     api("/dunis/pending-payments/").then((d) => setPending(d.trainers)).catch((e) => setMsg({ type: "error", text: e.message }));
@@ -147,8 +150,9 @@ function Trainers() {
             <td>{t.paymentReference && <button className="primary-button" onClick={() => confirm(t)}>Re-verify with Paystack</button>}</td></tr>))}</tbody></table></div>)}
       <h3 style={{ margin: 0 }}>All trainers</h3>
       {all && <div className="ad-table-wrap"><table className="ad-table"><thead><tr><th>Trainer</th><th>Authorised</th><th>Activated</th><th>Payout account</th></tr></thead><tbody>
-        {all.map((t) => (<tr key={t.id}><td>{t.fullName}<br /><small>{t.email}</small></td><td>{t.isAuthorized ? "Yes" : "No"}</td><td>{t.hasPaid ? "Yes" : "No"}</td>
+        {allPg.items.map((t) => (<tr key={t.id}><td>{t.fullName}<br /><small>{t.email}</small></td><td>{t.isAuthorized ? "Yes" : "No"}</td><td>{t.hasPaid ? "Yes" : "No"}</td>
           <td><span className={`ad-badge ${t.bankVerified ? "ad-badge--ok" : "ad-badge--warn"}`}>{t.bankVerified ? "Verified" : t.hasPayoutAccount ? "Unverified" : "Not set"}</span></td></tr>))}</tbody></table></div>}
+      {all && <Pagination pagination={allPg.pagination} onPage={allPg.setPage} />}
     </div>
   );
 }

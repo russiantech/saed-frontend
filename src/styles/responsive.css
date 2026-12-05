@@ -1,0 +1,56 @@
+/* Responsive lists: tables become stacked cards on phones; shared pager + toolbar behaviour. */
+.table-wrap, .ad-table-wrap, .tr-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+
+@media (max-width: 720px) {
+  table.ad-table, table.tr-table, table.stack { display: block; border: 0; font-size: 14px; }
+  table.ad-table thead, table.tr-table thead, table.stack thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  table.ad-table tbody, table.tr-table tbody, table.stack tbody { display: grid; gap: 12px; }
+  table.ad-table tr, table.tr-table tr, table.stack tr {
+    display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border, #d8ded9); border-radius: 12px; min-width: 0;
+  }
+  table.ad-table td, table.tr-table td, table.stack td, table.ad-table th[scope="row"] {
+    display: grid; grid-template-columns: minmax(84px, 36%) minmax(0, 1fr); gap: 8px; align-items: start;
+    padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; min-width: 0;
+  }
+  table.ad-table td::before, table.tr-table td::before, table.stack td::before {
+    content: attr(data-label); font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted, #5f6b64);
+  }
+  table.ad-table td:not([data-label]), table.tr-table td:not([data-label]), table.stack td:not([data-label]) { grid-template-columns: 1fr; }
+  table.ad-table td:not([data-label])::before, table.tr-table td:not([data-label])::before, table.stack td:not([data-label])::before { display: none; }
+  table.ad-table td > br, table.tr-table td > br, table.stack td > br { display: none; }
+  table.ad-table td[data-label] > *, table.tr-table td[data-label] > *, table.stack td[data-label] > * { grid-column: 2; justify-self: start; min-width: 0; }
+  table.ad-table td[data-label] > small, table.tr-table td[data-label] > small, table.stack td[data-label] > small { display: block; }
+  table.ad-table td > .tr-actions, table.tr-table td > .tr-actions { justify-content: flex-start; }
+  /* key/value tables (summaries with no header row) keep their natural 2-column look */
+  table.ad-table:not(:has(thead)) { display: table; }
+  table.ad-table:not(:has(thead)) tbody { display: table-row-group; }
+  table.ad-table:not(:has(thead)) tr { display: table-row; padding: 0; border: 0; }
+  table.ad-table:not(:has(thead)) td { display: table-cell; padding: 8px; border-bottom: 1px solid var(--border, #d8ded9); }
+  table.ad-table:not(:has(thead)) td::before { display: none; }
+}
+
+/* Pager: full-width tappable buttons on phones. */
+.pagination { flex-wrap: wrap; }
+@media (max-width: 520px) {
+  .pagination { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+  .pagination > span { grid-column: 1 / -1; grid-row: 1; text-align: center; }
+  .pagination .ghost-button { justify-content: center; min-height: 44px; }
+}
+
+/* Toolbars / filter rows wrap instead of overflowing. */
+.tr-head, .ad-form, .ad-tabs { min-width: 0; }
+@media (max-width: 560px) {
+  .tr-head > .primary-button, .tr-head > .ghost-button { width: 100%; justify-content: center; }
+  .tr-row { align-items: stretch; }
+  .tr-row > .tr-actions, .tr-row > .primary-button { width: 100%; }
+  .tr-actions .ghost-button, .tr-actions .primary-button { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Grid "tables" built from .management-row (enrolments) stack on phones. */
+@media (max-width: 640px) {
+  .enrollment-management .management-row { grid-template-columns: 1fr; text-align: left; }
+  .enrollment-management .management-row.table-head { display: none; }
+  .enrollment-management .management-row > div, .enrollment-management .management-row strong { text-align: left; }
+}

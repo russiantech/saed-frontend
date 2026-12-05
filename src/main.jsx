@@ -69,8 +69,10 @@ import Notifications from "./pages/profile/Notifications.jsx";
 import EditProfile from "./pages/profile/EditProfile.jsx";
 import Profile from "./pages/profile/Profile.jsx";
 
+import { startStackTables } from "lib/stackTables.js";
 import "./styles.css";
 import "./styles/tracks.css";
+import "./styles/responsive.css";
 import "./styles/forms.css"; // keep last: unified form/control system
 
 // Apply saved or system preference theme immediately
@@ -251,3 +253,5 @@ createRoot(document.getElementById("root")).render(
 
 initInstall();
 registerServiceWorker();
+
+startStackTables();

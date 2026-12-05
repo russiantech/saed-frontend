@@ -4,12 +4,15 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "lib/api.js";
 import { useAuth } from "lib/auth.jsx";
 import { isInCamp } from "lib/track.js";
+import { naira } from "lib/payments.js";
 import { CATEGORY_OPTIONS } from "constants/constants.js";
 import "styles/trainer.css";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 const APPROVAL = { pending: ["Pending review", "tr-badge"], approved: ["Open", "tr-badge tr-badge--ok"], declined: ["Declined", "tr-badge tr-badge--lock"] };
 const EMPTY = { title: "", description: "", category: "", courseType: "post_camp", orientationCampId: "", startDate: "", endDate: "",
-  maxStudents: 40, trainingLocation: "", trainingLga: "", trainingState: "", isPublished: false, streamId: "" };
+  price: "", maxStudents: 40, trainingLocation: "", trainingLga: "", trainingState: "", isPublished: false, streamId: "" };
 
 export default function MyCourses() {
   const navigate = useNavigate();
@@ -51,7 +54,7 @@ export default function MyCourses() {
     try {
       const body = { ...form, courseType: inCamp ? "in_camp" : "post_camp",
         orientationCampId: inCamp ? form.orientationCampId || null : null, streamId: inCamp && form.streamId ? Number(form.streamId) : undefined };
-      if (inCamp) { delete body.isPublished; delete body.trainingLga; delete body.trainingState; }
+      if (inCamp) { delete body.isPublished; delete body.trainingLga; delete body.trainingState; delete body.price; }
       const r = await api("/manage/courses/", { method: "POST", body });
       navigate(`/app/my-courses/${r.course.id}`);
     } catch (err) { setError(err.message); setFields(err.data?.fields || {}); } finally { setSaving(false); }
@@ -61,6 +64,7 @@ export default function MyCourses() {
     try { await api(`/manage/courses/${c.id}/`, { method: "PATCH", body: { isPublished: !c.isPublished } }); load(); } catch (e) { setError(e.message); }
   }
 
+  const pg = usePaged(courses, 12);
   const err = (k) => fields[k] && <span className="tr-err">{fields[k]}</span>;
 
   return (
@@ -79,10 +83,10 @@ export default function MyCourses() {
       </div>
       {error && !open && <div className="inline-message inline-message--error">{error}</div>}
       {!courses ? <div className="empty-state">Loading…</div> : courses.length === 0 ? (
-        <div className="empty-state"><h3>No courses yet</h3><p>Create a course, then add lessons. Lessons are free unless you lock and price them.</p></div>
+        <div className="empty-state"><h3>No courses yet</h3><p>Create a course, then add lessons. Post-Camp courses can carry a course fee; In-Camp lessons can be locked and priced individually.</p></div>
       ) : (
         <div className="tr-grid">
-          {courses.map((c) => (
+          {pg.items.map((c) => (
             <article key={c.id} className="tr-card">
               <div className="tr-actions">
                 <span className="tr-badge">{c.courseType === "in_camp" ? `In-Camp${c.stream ? ` · ${c.stream.name}` : ""}` : "Post-Camp"}</span>
@@ -93,7 +97,9 @@ export default function MyCourses() {
               </div>
               <h3><Link to={`/app/my-courses/${c.id}`}>{c.title}</Link></h3>
               {c.courseType === "in_camp" && c.approvalStatus === "declined" && c.reviewNote && <p className="tr-err">Declined: {c.reviewNote}</p>}
-              <p>{c.lessonCount} lessons · {c.paidLessonCount} locked · {c.enrolledCount}/{c.maxStudents} enrolled</p>
+              <p>
+                {c.lessonCount} lessons · {c.courseType === "in_camp" ? `${c.paidLessonCount} locked` : (c.isPaid ? naira(c.price) : "Free")} · {c.enrolledCount}/{c.maxStudents} enrolled
+              </p>
               <div className="tr-actions" style={{ marginTop: "auto" }}>
                 <Link className="primary-button" to={`/app/my-courses/${c.id}`}>Manage</Link>
                 {(c.courseType !== "in_camp" || c.approvalStatus === "approved") && (
@@ -104,6 +110,7 @@ export default function MyCourses() {
           ))}
         </div>
       )}
+      <Pagination pagination={pg.pagination} onPage={pg.setPage} />
 
       {open && (
         <div className="tr-modal" role="dialog" aria-modal="true" aria-label="New course" onClick={() => setOpen(false)}>
@@ -132,6 +139,13 @@ export default function MyCourses() {
               <label>Start date<input type="date" value={form.startDate} onChange={set("startDate")} />{err("startDate")}</label>
               <label>End date<input type="date" value={form.endDate} onChange={set("endDate")} />{err("endDate")}</label>
               <label>Max students<input type="number" min="1" value={form.maxStudents} onChange={set("maxStudents")} />{err("maxStudents")}</label>
+              {!inCamp && (
+                <label>Course fee (₦)
+                  <input type="number" min="0" step="1" inputMode="numeric" value={form.price} onChange={set("price")} placeholder="0 = free" />
+                  {err("price")}
+                  <small style={{ color: "var(--muted)" }}>Corps members pay this once to enrol. Leave blank or 0 for a free course.</small>
+                </label>
+              )}
               <label>Training location<input value={form.trainingLocation} onChange={set("trainingLocation")} /></label>
               {!inCamp && <label>State<input value={form.trainingState} onChange={set("trainingState")} /></label>}
               {!inCamp && <label>LGA<input value={form.trainingLga} onChange={set("trainingLga")} /></label>}

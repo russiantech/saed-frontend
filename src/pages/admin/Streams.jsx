@@ -5,6 +5,8 @@ import { api } from "lib/api.js";
 import { fmtDate, STREAM_STATUS_LABEL } from "lib/track.js";
 import useStreams from "hooks/useStreams.js";
 import "styles/trainer.css";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 const year = new Date().getFullYear();
 const EMPTY = { year, number: 1, label: "", startDate: "", endDate: "", deactivationGraceDays: 0, notes: "", isActive: true };
@@ -64,6 +66,7 @@ export default function Streams() {
   }
 
   const rows = (streams || []).filter((s) => !yearFilter || String(s.year) === yearFilter);
+  const pg = usePaged(rows, 12);
 
   return (
     <section className="panel tr-section">
@@ -90,11 +93,12 @@ export default function Streams() {
       {streams === null ? <p className="form-hint">Loading…</p> : rows.length === 0 ? (
         <div className="empty-state"><h3>No streams yet</h3><p>Create the first stream, then add its camps and In-Camp trainers.</p></div>
       ) : (
+        <>
         <div className="tr-table-wrap">
           <table className="tr-table">
             <thead><tr><th>Stream</th><th>Duration</th><th>Accounts end</th><th>Camps</th><th>Corps members</th><th>Trainers</th><th>Proposals</th><th>Status</th><th aria-label="Actions" /></tr></thead>
             <tbody>
-              {rows.map((s) => (
+              {pg.items.map((s) => (
                 <tr key={s.id}>
                   <td><strong>{s.name}</strong></td>
                   <td>{fmtDate(s.startDate)} – {fmtDate(s.endDate)}</td>
@@ -116,6 +120,8 @@ export default function Streams() {
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pg.pagination} onPage={pg.setPage} />
+        </>
       )}
 
       {form && (

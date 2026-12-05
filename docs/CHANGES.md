@@ -61,6 +61,12 @@ Dunis Admin has final authority on fees and disputed payments; SAED Admin has th
 * Frontend now requires Node ≥ 22.13 (pdfjs-dist 6.5.438 – the first release without the 2026 arbitrary-JS-execution advisory).
 
 
+## v2.6.0 — Course fee UI, responsive lists, pagination  *(frontend)*
+* Post-Camp: trainers set a **Course fee** when creating/editing a course; lessons no longer show Lock/price controls for Post-Camp. Corps members see the fee on cards and the course page, and enrol with **Pay ₦X & enrol** (Paystack, verified server-side). In-Camp is unchanged (per-lesson pricing). Requires backend 2.6.0.
+* **Mobile:** every data table (`ad-table`, `tr-table`, `stack`) now turns into labelled cards below 720 px (`lib/stackTables.js` + `styles/responsive.css`); no sideways scrolling. Enrolment grid, pagers and toolbars adapt too.
+* **Pagination:** shared `usePaged` hook + `Pagination` for Streams, Camps, Proposals, In-Camp trainers, Enrolments, Admin courses, My courses, Corps members, Notifications and the Dunis trainer list. Users, Payments, Earnings, Courses and Trainers keep server-side paging.
+* `.gitignore` / `.dockerignore` extended. Service-worker cache name bumped (`saed-pwa-v2.6.0`); its test no longer pins a version.
+
 ## v2.5.3 — SAED admins get the full Users action set  *(frontend)*
 * Users page: View, Edit, Approve/Disapprove/Decline, Re-review, Remove/Restore and Deactivate/Activate are shown to both SAED and Dunis admins. Requires backend 2.5.2.
 

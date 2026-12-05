@@ -3,12 +3,15 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api } from "../../lib/api.js";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 export default function Notifications() {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const pg = usePaged(notifications, 15);
   const [messageType, setMessageType] = useState("");
 
   function showMsg(text, type) {
@@ -82,7 +85,7 @@ export default function Notifications() {
         </div>
       ) : (
         <div className="notification-page-list">
-          {notifications.map((n) => (
+          {pg.items.map((n) => (
             <div
               key={n.id}
               className={`notification-page-item ${n.isRead ? "read" : "unread"}`}
@@ -100,6 +103,7 @@ export default function Notifications() {
           ))}
         </div>
       )}
+      <Pagination pagination={pg.pagination} onPage={pg.setPage} />
     </div>
   );
 }

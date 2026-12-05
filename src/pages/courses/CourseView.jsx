@@ -67,11 +67,24 @@ export default function CourseView() {
   const go = (l) => l && setParams({ lesson: String(l.id) });
 
   async function enrol() {
+    if (course.requiresPayment) return payCourse();
     setBusy("enrol"); setNotice(null);
     try {
       const r = await api(`/courses/${courseId}/enroll/`, { method: "POST" });
       setNotice({ type: "success", text: r.message || "Enrolled." });
       await load();
+    } catch (e) { setNotice({ type: "error", text: e.message }); } finally { setBusy(""); }
+  }
+
+  async function payCourse() {
+    setBusy("enrol"); setNotice(null);
+    try {
+      const r = await payFlow("/payments/course/", { courseId });
+      if (r.status === "success") { setNotice({ type: "success", text: "Payment confirmed. You are enrolled." }); await load(); }
+      else if (r.status === "mismatch") setNotice({ type: "warn", text: "Your payment is under review. You have not lost your money; your enrolment is added as soon as it is confirmed." });
+      else if (r.status === "pending") setNotice({ type: "warn", text: "Your payment is still processing. You are enrolled automatically once your bank confirms." });
+      else if (r.status === "closed") setNotice({ type: "warn", text: "Payment window closed. No money was taken." });
+      else setNotice({ type: "error", text: r.message || "Payment was not completed. No money was taken." });
     } catch (e) { setNotice({ type: "error", text: e.message }); } finally { setBusy(""); }
   }
 
@@ -115,7 +128,7 @@ export default function CourseView() {
         {course.trainer && <p style={{ margin: 0 }}>By <Link to={isStudent ? `/app/trainers/${course.trainer.id}` : "#"}>{course.trainer.fullName}</Link>{course.trainingLocation ? ` · ${course.trainingLocation}` : ""}</p>}
         {course.description && <p style={{ margin: 0 }}>{course.description}</p>}
         <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
-          {course.lessonCount} lessons · {course.freeLessonCount} free{course.paidLessonCount ? ` · ${course.paidLessonCount} premium` : ""} · {course.availableSlots} slots left
+          {course.lessonCount} lessons{course.courseType === "in_camp" ? ` · ${course.freeLessonCount} free${course.paidLessonCount ? ` · ${course.paidLessonCount} premium` : ""}` : ""} · {course.availableSlots} slots left{course.courseType !== "in_camp" ? ` · ${course.isPaid ? `Course fee ${naira(course.price)}` : "Free course"}` : ""}
         </p>
         {progress && isEnrolled && (
           <div><div className="cp-progress"><span style={{ width: `${progress.percentage}%` }} /></div>
@@ -124,7 +137,7 @@ export default function CourseView() {
         {isOwner && <Link className="ghost-button" to={`/app/my-courses/${course.id}`} style={{ justifySelf: "start" }}>Manage course</Link>}
         {isStudent && !isEnrolled && !inCampBlocked && (
           <button className="primary-button" disabled={busy === "enrol" || course.availableSlots <= 0} onClick={enrol} style={{ justifySelf: "start" }}>
-            {busy === "enrol" ? "Enrolling…" : course.availableSlots <= 0 ? "Course full" : "Enrol now"}
+            {busy === "enrol" ? (course.requiresPayment ? "Opening Paystack…" : "Enrolling…") : course.availableSlots <= 0 ? "Course full" : course.requiresPayment ? `Pay ${naira(course.price)} & enrol` : "Enrol now"}
           </button>
         )}
         {isStudent && isEnrolled && course.trainer && <small>Connected to {course.trainer.fullName}</small>}
@@ -169,8 +182,8 @@ export default function CourseView() {
                 </>
               ) : lesson.state === "enrol_required" ? (
                 <div className="cp-lock">
-                  <strong>Enrol in this course to open this lesson{lesson.requiresPayment ? ` (${naira(lesson.price)})` : ""}.</strong>
-                  {!inCampBlocked && <button className="primary-button" onClick={enrol} disabled={busy === "enrol"}>Enrol now</button>}
+                  <strong>Enrol in this course to open this lesson{lesson.requiresPayment && !course.requiresPayment ? ` (${naira(lesson.price)})` : ""}.</strong>
+                  {!inCampBlocked && <button className="primary-button" onClick={enrol} disabled={busy === "enrol"}>{course.requiresPayment ? `Pay ${naira(course.price)} & enrol` : "Enrol now"}</button>}
                 </div>
               ) : (
                 <div className="cp-lock">

@@ -6,12 +6,15 @@ import { fmtDate, daysLabel } from "lib/track.js";
 import { SKILL_AREA_OPTIONS } from "constants/constants.js";
 import useStreams from "hooks/useStreams.js";
 import "styles/trainer.css";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 const EMPTY = { fullName: "", email: "", phone: "", streamId: "", specialization: "", password: "", bio: "" };
 
 export default function StreamTrainers() {
   const { streams } = useStreams();
   const [rows, setRows] = useState(null);
+  const pg = usePaged(rows, 10);
   const [streamId, setStreamId] = useState("");
   const [state, setState] = useState("");
   const [q, setQ] = useState("");
@@ -111,11 +114,12 @@ export default function StreamTrainers() {
       {rows === null ? <p className="form-hint">Loading…</p> : rows.length === 0 ? (
         <div className="empty-state"><h3>No In-Camp trainers</h3><p>{openStreams.length === 0 ? "Create a stream first, then add trainers to it." : "Add the first trainer for a stream."}</p></div>
       ) : (
+        <>
         <div className="tr-table-wrap">
           <table className="tr-table">
             <thead><tr><th>Trainer</th><th>Contact</th><th>Skill</th><th>Stream</th><th>Courses</th><th>Account</th><th aria-label="Actions" /></tr></thead>
             <tbody>
-              {rows.map((t) => {
+              {pg.items.map((t) => {
                 const cur = t.memberships.find((m) => m.status === "active") || t.memberships[0];
                 return (
                   <tr key={t.id}>
@@ -148,6 +152,8 @@ export default function StreamTrainers() {
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pg.pagination} onPage={pg.setPage} />
+        </>
       )}
 
       {form && (

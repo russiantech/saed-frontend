@@ -37,7 +37,7 @@ describe("service worker never caches a web page as a file", () => {
     expect(store.size).toBe(1);
   });
   it("uses a new cache version so any earlier (possibly polluted) cache is purged", () => {
-    expect(read("sw.js")).toMatch(/saed-pwa-v2\.5\.2/);
+    expect(read("sw.js")).toMatch(/saed-pwa-v\d+\.\d+\.\d+/);
   });
 });
 

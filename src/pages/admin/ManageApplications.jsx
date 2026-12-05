@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api } from "../../lib/api.js";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 export default function ManageApplications() {
   const navigate = useNavigate();
@@ -38,6 +40,7 @@ export default function ManageApplications() {
     const bCourse = (b.program.title || "").toLowerCase();
     return aCourse.localeCompare(bCourse);
   });
+  const pg = usePaged(sorted, 15);
 
   return (
     <section className="panel full-panel">
@@ -64,13 +67,14 @@ export default function ManageApplications() {
       ) : null}
 
       {!loading && sorted.length ? (
+        <>
         <div className="management-table enrollment-management">
           <div className="management-row table-head">
             <span>Student</span>
             <span>Course</span>
             <span>Progress</span>
           </div>
-          {sorted.map((item) => (
+          {pg.items.map((item) => (
             <div className="management-row" key={item.id}>
               <div>
                 <strong>{item.applicant.fullName}</strong>
@@ -91,6 +95,8 @@ export default function ManageApplications() {
             </div>
           ))}
         </div>
+        <Pagination pagination={pg.pagination} onPage={pg.setPage} />
+        </>
       ) : null}
     </section>
   );

@@ -4,10 +4,13 @@ import { Link } from "react-router-dom";
 
 import { api } from "../../lib/api.js";
 import ConfirmModal from "../../components/ui/ConfirmModal.jsx";
+import Pagination from "components/ui/Pagination.jsx";
+import usePaged from "hooks/usePaged.js";
 
 export default function AdminCourses() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const pg = usePaged(courses, 12);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -91,7 +94,7 @@ export default function AdminCourses() {
       )}
 
       <div className="courses-grid">
-        {courses.map((course) => (
+        {pg.items.map((course) => (
           <div key={course.id} className={`course-card ${course.isRestricted ? "restricted" : ""}`}>
             <h3>{course.title}</h3>
             <p className="course-meta">TRAINER: {course.trainerName}</p>
@@ -114,6 +117,7 @@ export default function AdminCourses() {
           </div>
         ))}
       </div>
+      <Pagination pagination={pg.pagination} onPage={pg.setPage} />
 
       {courses.length === 0 && (
         <div className="empty-state">
