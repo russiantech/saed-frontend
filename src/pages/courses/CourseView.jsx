@@ -30,11 +30,6 @@ function lessonSub(l) {
 function CoursePayPanel({ course, busy, onPaystack }) {
   const opts = course.paymentOptions || {};
   const full = course.availableSlots <= 0;
-  if (opts.removed || opts.rejected) {
-    return <div className="inline-message inline-message--error" id="course-pay-panel">
-      {opts.removed ? "The trainer removed you from this course." : "The trainer could not confirm your payment for this course."} Please contact them if you think this is a mistake.
-    </div>;
-  }
   if (opts.requestStatus === "pending") {
     return <div className="inline-message inline-message--warning" id="course-pay-panel" role="status">
       Transfer reported. You will be enrolled as soon as the trainer confirms the money arrived.

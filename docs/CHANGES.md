@@ -1,6 +1,7 @@
 # Changed / added / removed
 
 ## 2.7.0
+* Removing or declining a corps member now deletes the enrolment: they can enrol or pay again at once and it vanishes from the trainer list.
 * Post-Camp course page simplified: just the fee and the Paystack button (the paying corps member's own account/email is used); the transfer form was removed from this page.
 * Post-Camp course page: Paystack button plus the trainer's account details shown directly (same as In-Camp lessons).
 * **Fixed – Post-Camp "pay to enrol" loop:** the course page now shows a payment panel (Paystack or direct transfer to the trainer's account) and enrols consistently.
