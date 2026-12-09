@@ -1,3 +1,4 @@
+import { authHeaders } from "lib/session.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import * as pdfjs from "pdfjs-dist";
@@ -120,7 +121,7 @@ export default function DocumentViewer({ src, title = "Document", onError }) {
   const load = useCallback(async (signal) => {
     setState({ status: "loading" });
     try {
-      const res = await fetch(resolveMediaUrl(src), { credentials: "include", signal });
+      const res = await fetch(resolveMediaUrl(src), { credentials: "include", signal, headers: authHeaders() });
       if (!res.ok) {
         const msg = await readError(res);
         throw new Error(msg || (res.status === 404 ? "This file is not available." : "This file could not be opened."));

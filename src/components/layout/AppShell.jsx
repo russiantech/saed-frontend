@@ -127,6 +127,7 @@ export default function AppShell() {
          P, N]
       : [D,
          { to: "/app/my-courses", label: "My Courses", icon: BookOpen },
+         { to: "/app/enrollments", label: "Enrolments", icon: ClipboardList },
          { to: "/app/corps-members", label: "Corps Members", icon: UserCheck },
          { to: "/app/earnings", label: "Earnings", icon: Wallet },
          P, N])

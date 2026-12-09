@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api } from "../../lib/api.js";
+import ConfirmModal from "../../components/ui/ConfirmModal.jsx";
 import { useAuth } from "../../lib/auth.jsx";
 import LetterField, { LetterView } from "../../components/forms/LetterField.jsx";
 import { LAGOS_LGAS } from "../../data/nigerianStates.js";
@@ -54,6 +55,8 @@ export default function ManageUsers() {
   const [editFields, setEditFields] = useState({});
   const [editPartnershipLetter, setEditPartnershipLetter] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteEmail, setDeleteEmail] = useState("");
 
   function toggleSort(field) {
     if (sortField === field) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -139,6 +142,17 @@ export default function ManageUsers() {
       await load();
       showMsg("User updated.", "success");
     } catch (err) { showMsg(err.message, "error"); }
+  }
+
+  async function deleteAccount() {
+    const user = deleteTarget;
+    showMsg("");
+    try {
+      const r = await api(`/manage/users/${user.id}/`, { method: "DELETE", body: { confirmEmail: deleteEmail.trim() } });
+      setUsers((list) => list.filter((u) => u.id !== user.id));
+      showMsg(r?.message || "Account permanently deleted.", "success");
+    } catch (err) { showMsg(err.message, "error"); }
+    finally { setDeleteTarget(null); setDeleteEmail(""); }
   }
 
   const streamOptions = useMemo(() => {
@@ -325,6 +339,12 @@ export default function ManageUsers() {
                     <span>{isSelf ? "Current User" : user.isActive ? "Deactivate" : "Activate"}</span>
                   </button>
                 )}
+
+                <button className="icon-action icon-action--danger" disabled={isSelf}
+                  onClick={() => { setDeleteEmail(""); setDeleteTarget(user); }}
+                  title={isSelf ? "You cannot delete your own account" : "Permanently delete this account"} type="button">
+                  <Trash2 size={16} /> <span>Delete account</span>
+                </button>
               </div>
             </div>
           );})}
@@ -338,6 +358,17 @@ export default function ManageUsers() {
           )}
         </>
       ) : null}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        destructive
+        confirmLabel="Delete permanently"
+        title={`Permanently delete ${deleteTarget?.fullName || "this account"}?`}
+        message={`This cannot be undone. The account, its uploaded files and enrolments are erased, and any courses they teach are unpublished. Type their email (${deleteTarget?.email || ""}) to confirm.`}
+        onCancel={() => { setDeleteTarget(null); setDeleteEmail(""); }}
+        onConfirm={() => { if (deleteEmail.trim().toLowerCase() === (deleteTarget?.email || "").toLowerCase()) deleteAccount(); }}
+        extra={<input type="email" value={deleteEmail} onChange={(e) => setDeleteEmail(e.target.value)} placeholder="Type the account email" aria-label="Confirm email" style={{ width: "100%", marginBottom: 16 }} />}
+      />
 
       {viewUser && (
         <div className="modal-overlay" onClick={() => setViewUser(null)}>

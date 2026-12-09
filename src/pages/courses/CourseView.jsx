@@ -26,6 +26,56 @@ function lessonSub(l) {
   return "Free";
 }
 
+/** Paid Post-Camp course: Paystack (paid straight to the trainer's account) or a direct transfer the trainer confirms. */
+function CoursePayPanel({ course, busy, onPaystack, onTransfer }) {
+  const opts = course.paymentOptions || {};
+  const [note, setNote] = useState("");
+  const full = course.availableSlots <= 0;
+  const bank = opts.bankTransfer;
+  if (opts.removed || opts.rejected) {
+    return <div className="inline-message inline-message--error" id="course-pay-panel">
+      {opts.removed ? "The trainer removed you from this course." : "The trainer could not confirm your payment for this course."} Please contact them if you think this is a mistake.
+    </div>;
+  }
+  if (opts.requestStatus === "pending") {
+    return <div className="inline-message inline-message--warning" id="course-pay-panel" role="status">
+      Transfer reported. You will be enrolled as soon as the trainer confirms the money arrived.
+    </div>;
+  }
+  if (!opts.paystack && !bank) {
+    return <div className="inline-message inline-message--warning" id="course-pay-panel">
+      This course costs {naira(course.price)}, but the trainer has not set up payment yet. Please check back soon.
+    </div>;
+  }
+  return (
+    <div id="course-pay-panel" className="panel" style={{ padding: 14, display: "grid", gap: 10, justifySelf: "stretch", maxWidth: 520 }}>
+      <strong>Course fee: {naira(course.price)} (one-off)</strong>
+      {opts.paystack && (
+        <button className="primary-button" disabled={Boolean(busy) || full} onClick={onPaystack} style={{ justifySelf: "start" }}>
+          {busy === "enrol" ? "Opening Paystack…" : full ? "Course full" : `Pay ${naira(course.price)} with Paystack`}
+        </button>
+      )}
+      {bank && (
+        <div style={{ display: "grid", gap: 8 }}>
+          <span style={{ fontSize: 13, color: "var(--muted)" }}>{opts.paystack ? "or pay the trainer directly by bank transfer:" : "Pay the trainer directly by bank transfer:"}</span>
+          <div className="payment-box cp-bank" style={{ display: "grid", gap: 2 }}>
+            <small>Transfer exactly {naira(course.price)} to:</small>
+            <span><strong>{bank.bankName}</strong></span>
+            <span>{bank.accountNumber}</span>
+            <span>{bank.accountName}</span>
+          </div>
+          <input type="text" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)}
+            placeholder="Your name on the transfer / reference (optional)" aria-label="Transfer note" />
+          <button className="ghost-button" disabled={busy === "transfer" || full} onClick={() => onTransfer(note)} style={{ justifySelf: "start" }}>
+            {busy === "transfer" ? "Sending…" : "I have paid by transfer — notify trainer"}
+          </button>
+          <small style={{ color: "var(--muted)" }}>You are enrolled once the trainer confirms the money arrived.</small>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function CourseView() {
   const { courseId } = useParams();
   const [params, setParams] = useSearchParams();
@@ -67,11 +117,27 @@ export default function CourseView() {
   const go = (l) => l && setParams({ lesson: String(l.id) });
 
   async function enrol() {
-    if (course.requiresPayment) return payCourse();
+    if (course.requiresPayment) {        // paid Post-Camp course: never a free enrol, go to the payment choices
+      if (course.paymentOptions?.paystack) return payCourse();
+      document.getElementById("course-pay-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return undefined;
+    }
     setBusy("enrol"); setNotice(null);
     try {
       const r = await api(`/courses/${courseId}/enroll/`, { method: "POST" });
       setNotice({ type: "success", text: r.message || "Enrolled." });
+      await load();
+    } catch (e) {
+      if (e.status === 402) { await load(); setNotice({ type: "warn", text: "This course has an enrolment fee. Choose how you want to pay below." }); }
+      else setNotice({ type: "error", text: e.message });
+    } finally { setBusy(""); }
+  }
+
+  async function claimTransfer(note) {
+    setBusy("transfer"); setNotice(null);
+    try {
+      const r = await api(`/courses/${courseId}/enroll/`, { method: "POST", body: { method: "bank_transfer", note } });
+      setNotice({ type: "success", text: r.message || "Request sent. You are enrolled once the trainer confirms your transfer." });
       await load();
     } catch (e) { setNotice({ type: "error", text: e.message }); } finally { setBusy(""); }
   }
@@ -135,9 +201,12 @@ export default function CourseView() {
             <small>{progress.completedLessons}/{progress.totalLessons} complete</small></div>
         )}
         {isOwner && <Link className="ghost-button" to={`/app/my-courses/${course.id}`} style={{ justifySelf: "start" }}>Manage course</Link>}
-        {isStudent && !isEnrolled && !inCampBlocked && (
+        {isStudent && !isEnrolled && !inCampBlocked && course.requiresPayment && (
+          <CoursePayPanel course={course} busy={busy} onPaystack={payCourse} onTransfer={claimTransfer} />
+        )}
+        {isStudent && !isEnrolled && !inCampBlocked && !course.requiresPayment && (
           <button className="primary-button" disabled={busy === "enrol" || course.availableSlots <= 0} onClick={enrol} style={{ justifySelf: "start" }}>
-            {busy === "enrol" ? (course.requiresPayment ? "Opening Paystack…" : "Enrolling…") : course.availableSlots <= 0 ? "Course full" : course.requiresPayment ? `Pay ${naira(course.price)} & enrol` : "Enrol now"}
+            {busy === "enrol" ? "Enrolling…" : course.availableSlots <= 0 ? "Course full" : "Enrol now"}
           </button>
         )}
         {isStudent && isEnrolled && course.trainer && <small>Connected to {course.trainer.fullName}</small>}
@@ -183,7 +252,7 @@ export default function CourseView() {
               ) : lesson.state === "enrol_required" ? (
                 <div className="cp-lock">
                   <strong>Enrol in this course to open this lesson{lesson.requiresPayment && !course.requiresPayment ? ` (${naira(lesson.price)})` : ""}.</strong>
-                  {!inCampBlocked && <button className="primary-button" onClick={enrol} disabled={busy === "enrol"}>{course.requiresPayment ? `Pay ${naira(course.price)} & enrol` : "Enrol now"}</button>}
+                  {!inCampBlocked && <button className="primary-button" onClick={enrol} disabled={busy === "enrol"}>{course.requiresPayment ? `See how to pay ${naira(course.price)}` : "Enrol now"}</button>}
                 </div>
               ) : (
                 <div className="cp-lock">

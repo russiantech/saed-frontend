@@ -5,7 +5,7 @@ The browser app for the NYSC SAED learning platform. It is a static single-page 
 
 | | |
 |---|---|
-| Version | **2.6.0** |
+| Version | **2.7.0** |
 | Stack | React 19 · Vite 8 · React Router 7 · Vitest · pdf.js (in-app PDF viewing) |
 | Node | **22.13+** (pdf.js requires it) |
 | Needs | `saed-backend` ≥ 2.5.0 (see compatibility) |
@@ -100,7 +100,8 @@ npm run lint && npm test && npm run build
 ## 6. Compatibility with the backend
 | Frontend | Backend | |
 |---|---|---|
-| **2.6.x** (2.6.0 current) | **2.6.x** (2.6.0 current) | current |
+| **2.7.x** (2.7.0 current) | **2.7.x** (2.7.0 current) | current |
+| 2.6.x | 2.6.x | previous |
 | 2.5.x | 2.4.x | not compatible (no streams/tracks endpoints) |
 | 2.4.x | 2.5.x | not compatible (sign-up contract changed) |
 

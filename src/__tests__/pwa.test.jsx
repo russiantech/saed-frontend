@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { isIos } from "lib/pwa.js";
+import { isIos, isMacSafari } from "lib/pwa.js";
 
 const PUB = path.resolve(__dirname, "../../public");
 const read = (f) => fs.readFileSync(path.join(PUB, f), "utf8");
@@ -99,5 +99,10 @@ describe("pwa helpers", () => {
     expect(isIos("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit Safari/604.1")).toBe(true);
     expect(isIos("Mozilla/5.0 (iPhone) CriOS/120 Safari/604.1")).toBe(false);
     expect(isIos("Mozilla/5.0 (Linux; Android 14) Chrome/120")).toBe(false);
+  });
+
+  it("recognises desktop Safari (Add to Dock) but not Chrome on a Mac", () => {
+    expect(isMacSafari("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.4 Safari/605.1.15")).toBe(true);
+    expect(isMacSafari("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36")).toBe(false);
   });
 });

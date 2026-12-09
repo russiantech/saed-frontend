@@ -45,6 +45,7 @@ import CourseView from "./pages/courses/CourseView.jsx";
 import MyCourses from "./pages/trainer/MyCourses.jsx";
 import CourseEditor from "./pages/trainer/CourseEditor.jsx";
 import CorpsMembers from "./pages/trainer/CorpsMembers.jsx";
+import Enrollments from "./pages/trainer/Enrollments.jsx";
 import CorperProfile from "./pages/trainer/CorperProfile.jsx";
 import Earnings from "./pages/trainer/Earnings.jsx";
 
@@ -210,6 +211,7 @@ createRoot(document.getElementById("root")).render(
             <Route path="my-courses" element={<ProtectedRoute roles={["trainer"]}><MyCourses /></ProtectedRoute>} />
             <Route path="my-courses/:courseId" element={<ProtectedRoute roles={["trainer"]}><CourseEditor /></ProtectedRoute>} />
             <Route path="incamp-sessions" element={<Navigate to="/app/incamp" replace />} />
+            <Route path="enrollments" element={<ProtectedRoute roles={["trainer"]}><Enrollments /></ProtectedRoute>} />
             <Route path="corps-members" element={<ProtectedRoute roles={["trainer"]}><CorpsMembers /></ProtectedRoute>} />
             <Route path="corps-members/:corperId" element={<ProtectedRoute roles={["trainer"]}><CorperProfile /></ProtectedRoute>} />
             <Route path="earnings" element={<ProtectedRoute roles={["trainer"]} track="post_camp"><Earnings /></ProtectedRoute>} />

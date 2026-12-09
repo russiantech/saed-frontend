@@ -5,10 +5,10 @@
  *   - Page navigations are network-first; when offline the visitor gets /offline.html.
  *   - A new version waits until the user taps "Refresh" (the app posts SKIP_WAITING) so nobody loses work mid-form.
  */
-const VERSION = "saed-pwa-v2.6.0";      // bumping this purges every older cache on activation
+const VERSION = "saed-pwa-v2.7.0";      // bumping this purges every older cache on activation
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
-const PRECACHE = ["/offline.html", "/pwa-192.png", "/pwa-512.png", "/manifest.webmanifest"];
+const PRECACHE = ["/offline.html", "/pwa-192.png", "/pwa-512.png", "/apple-touch-icon.png", "/manifest.webmanifest"];
 // A response may only be stored if it really is the file: a host that answers missing files with index.html (SPA fallback,
 // HTTP 200) must never get its HTML cached under an image/script URL, or the file would stay "missing" after it is uploaded.
 const storable = (res) => res && res.ok && res.type !== "opaque" && !/text\/html/i.test((res.headers && res.headers.get("content-type")) || "");

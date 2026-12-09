@@ -8,6 +8,7 @@ import {
 } from "react";
 import { api, onAuthError, suppressAuthErrors, primeCsrfToken } from "./api.js";
 import { isCrossOriginApi } from "./config.js";
+import { clearSessionToken } from "./session.js";
 
 const AuthContext = createContext(null);
 
@@ -94,6 +95,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Ignore — session is gone either way.
     }
+    clearSessionToken();
   }, []);
 
   const requestPasswordReset = useCallback(async (payload) => {

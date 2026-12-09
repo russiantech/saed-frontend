@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Download, RefreshCw, Share, X } from "lucide-react";
 
 import useInstall from "hooks/useInstall.js";
-import { applyUpdate, isIos, onUpdateAvailable, promptInstall } from "lib/pwa.js";
+import { applyUpdate, installHint, onUpdateAvailable, promptInstall } from "lib/pwa.js";
 
 const KEY = "saed:install-dismissed";
 const DAYS = 14;
@@ -16,7 +16,7 @@ export default function InstallPrompt() {
   const { canPrompt: canInstall, installed } = useInstall();
   const [hidden, setHidden] = useState(dismissedRecently);
   const [update, setUpdate] = useState(null);
-  const ios = isIos();
+  const hint = installHint();
 
   useEffect(() => onUpdateAvailable(setUpdate), []);
 
@@ -29,12 +29,12 @@ export default function InstallPrompt() {
       </div>
     );
   }
-  if (installed || hidden || (!canInstall && !ios)) return null;
+  if (installed || hidden || (!canInstall && !hint)) return null;
   const close = () => { remember(); setHidden(true); };
   return (
     <div className="pwa-bar" role="region" aria-label="Install the app">
       {canInstall ? <Download size={16} aria-hidden="true" /> : <Share size={16} aria-hidden="true" />}
-      <span>{canInstall ? "Install SAED on your device for quicker access." : "Install SAED: tap Share, then “Add to Home Screen”."}</span>
+      <span>{canInstall ? "Install SAED on your device for quicker access." : hint}</span>
       {canInstall && (
         <button type="button" className="primary-button"
           onClick={async () => { const r = await promptInstall(); if (r === "accepted") setHidden(true); else close(); }}>Install</button>

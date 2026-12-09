@@ -54,3 +54,11 @@
   .enrollment-management .management-row.table-head { display: none; }
   .enrollment-management .management-row > div, .enrollment-management .management-row strong { text-align: left; }
 }
+
+/* Notched iPhones, iPad and standalone (home-screen) mode: keep content clear of the notch, home bar and rounded corners. */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.pwa-bar { bottom: calc(16px + env(safe-area-inset-bottom)); }
+html { -webkit-text-size-adjust: 100%; }
+@media (display-mode: standalone) { body { overscroll-behavior-y: none; } }
+/* iOS Safari zooms into inputs below 16px; keep them at 16px on touch screens. */
+@media (hover: none) and (pointer: coarse) { input, select, textarea { font-size: 16px; } }

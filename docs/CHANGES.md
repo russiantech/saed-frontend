@@ -1,5 +1,13 @@
 # Changed / added / removed
 
+## 2.7.0
+* Post-Camp course page: Paystack button plus the trainer's account details shown directly (same as In-Camp lessons).
+* **Fixed – Post-Camp "pay to enrol" loop:** the course page now shows a payment panel (Paystack or direct transfer to the trainer's account) and enrols consistently.
+* **New Enrolments page for Post-Camp trainers** (`/app/enrollments`): filter, search, confirm transfers, decline, remove (de-enrol) and re-enrol, paginated and mobile-friendly.
+* **Admins can permanently delete accounts** (Users page → Delete account, type the email to confirm).
+* **Safari/iPhone/iPad sessions:** automatic Bearer-token fallback when the browser blocks cross-site cookies (sign in again once after updating).
+* **PWA for Apple devices:** viewport-fit/safe-area support, multiple apple-touch-icon sizes, iPhone/iPad "Add to Home Screen" and Mac Safari "Add to Dock" hints, any-orientation manifest, service worker v2.7.0.
+
 ## Removed
 * **Modules** (model, API, UI) — lessons now belong directly to a course.
 * **Course-level price** and any "pay for the whole course" flow.

@@ -1,6 +1,7 @@
 // src/lib/api.js — session + CSRF aware API client.
 
-import { API_BASE_URL, resolveMediaUrl } from "./config.js";
+import { API_BASE_URL, isCrossOriginApi, resolveMediaUrl } from "./config.js";
+import { authHeaders, clearSessionToken, hasSessionToken, setSessionToken } from "./session.js";
 export { API_BASE_URL, resolveMediaUrl };
 
 let csrfToken = "";
@@ -23,6 +24,7 @@ export function onAuthError(handler) {
 // ============================================================
 
 async function fetchCsrfToken(force = false) {
+  if (hasSessionToken()) return "";          // header-token sessions are not cookie based, so there is no CSRF to guard
   if (csrfToken && !force) return csrfToken;
   if (csrfFetchPromise) return csrfFetchPromise;
 
@@ -61,7 +63,7 @@ function isSafeMethod(method) {
 }
 
 function buildHeaders(options = {}, method = "GET") {
-  const headers = { ...(options.headers || {}) };
+  const headers = { ...authHeaders(), ...(options.headers || {}) };
 
   const isFormData =
     typeof FormData !== "undefined" && options.body instanceof FormData;
@@ -151,6 +153,7 @@ function createApiError(response, data, text) {
   error.data = data;
   error.raw = text;
 
+  if (authenticationFailure) clearSessionToken();   // a stale fallback token must not linger
   if (authenticationFailure && !authErrorsSuppressed) {
     clearCsrfToken();
     authErrorHandlers.forEach((h) => h());
@@ -178,8 +181,31 @@ function isCsrfFailure(response, text = "") {
 // Main API Function
 // ============================================================
 
+/**
+ * Sign-in just succeeded and the server also offered its session key. Did the browser keep the session cookie?
+ * Yes -> nothing to do (key discarded). No (Safari/WebKit blocking cross-site cookies) -> keep the key and use the
+ * Authorization-header fallback from now on.
+ */
+async function settleSession(token) {
+  let cookieWorks = false;
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/me/`, { credentials: "include" });
+    const body = res.ok ? await res.json() : null;
+    cookieWorks = Boolean(body?.user);
+  } catch { /* unreachable: fall through and keep the key */ }
+  if (cookieWorks) clearSessionToken(); else setSessionToken(token);
+}
+
+// Auth endpoints that start a session: ask the server for the fallback key (only needed cross-site).
+const SESSION_STARTERS = /^\/auth\/(login|signup|trainer-signup|verify-code|admin-signup|hidden-admin-signup)\/?/;
+
 async function request(path, options = {}) {
   const method = options.method || "GET";
+  if (SESSION_STARTERS.test(path) && isCrossOriginApi() && options.body && !(typeof FormData !== "undefined" && options.body instanceof FormData)) {
+    options = { ...options, body: { ...options.body, tokenAuth: true } };
+  } else if (SESSION_STARTERS.test(path) && isCrossOriginApi() && typeof FormData !== "undefined" && options.body instanceof FormData) {
+    options.body.set("tokenAuth", "true");
+  }
 
   if (!isSafeMethod(method)) {
     await fetchCsrfToken();
@@ -221,6 +247,11 @@ async function request(path, options = {}) {
       throw createApiError(response, data, text);
     }
 
+    if (data && data.sessionToken) {
+      const token = data.sessionToken;
+      delete data.sessionToken;
+      await settleSession(token);
+    }
     return data;
   } catch (error) {
     if (error instanceof TypeError) {
@@ -271,6 +302,7 @@ export async function uploadWithProgress(path, formData, onProgress) {
     xhr.open("POST", `${API_BASE_URL}${path}`);
     xhr.withCredentials = true;
     if (csrfToken) xhr.setRequestHeader("X-CSRFToken", csrfToken);
+    Object.entries(authHeaders()).forEach(([k, v]) => xhr.setRequestHeader(k, v));
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
     };

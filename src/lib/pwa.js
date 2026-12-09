@@ -11,6 +11,17 @@ export const isStandalone = () =>
 export const isIos = (ua = typeof navigator !== "undefined" ? navigator.userAgent : "") =>
   /iphone|ipad|ipod/i.test(ua) && !/crios|fxios|edgios/i.test(ua);          // Safari only (other iOS browsers cannot install)
 
+// iPadOS 13+ reports itself as a Mac, so a touch screen is what tells an iPad from a desktop Safari.
+export const isIpadOs = () => typeof navigator !== "undefined" && /macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+// Safari 17+ on macOS can add a site to the Dock (File > Add to Dock); there is no install event for it.
+export const isMacSafari = (ua = typeof navigator !== "undefined" ? navigator.userAgent : "") =>
+  /macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|crios|chromium|edg|fxios|firefox/i.test(ua) && !isIpadOs();
+export const installHint = () => {
+  if (isIos() || isIpadOs()) return "Install SAED: tap Share, then “Add to Home Screen”.";
+  if (isMacSafari()) return "Install SAED: choose File, then “Add to Dock”.";
+  return "";
+};
+
 export function registerServiceWorker() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   if (!import.meta.env.PROD) {                                                // dev: make sure nothing stale is controlling the page

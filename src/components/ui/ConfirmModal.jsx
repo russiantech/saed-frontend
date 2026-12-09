@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 
-export default function ConfirmModal({ open, title, message, onConfirm, onCancel, destructive }) {
+export default function ConfirmModal({ open, title, message, onConfirm, onCancel, destructive, extra, confirmLabel = "Confirm" }) {
   if (!open) return null;
   return (
     <div className="modal-overlay" onClick={onCancel}>
@@ -10,13 +10,14 @@ export default function ConfirmModal({ open, title, message, onConfirm, onCancel
           <button className="inline-message-close" onClick={onCancel}><X size={18} /></button>
         </div>
         <p style={{ margin: "0 0 20px", fontSize: 14, lineHeight: 1.6, color: "var(--muted)" }}>{message}</p>
+        {extra}
         <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button className="secondary-button" onClick={onCancel}>Cancel</button>
           <button
             className={destructive ? "danger-button" : "primary-button"}
             onClick={onConfirm}
           >
-            Confirm
+            {confirmLabel}
           </button>
         </div>
       </div>
